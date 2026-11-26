@@ -1,4 +1,4 @@
-// Clipboard Share /app 主程式：本地 QR、安全 DOM 渲染、WebRTC P2P 傳送流與統一輸入列
+// ScanChat /app 主程式：本地 QR、15 分鐘房間倒數、安全 DOM 渲染、WebRTC P2P 傳送流與統一輸入列
 import {
   formatBytes,
   isSafeHttpUrl,
@@ -16,6 +16,9 @@ import { RtcMeshClient } from "./rtc-mesh.js";
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
+const ROOM_TTL_MS = 15 * 60 * 1000;
+const SOON_THRESHOLD_MS = 2 * 60 * 1000;
+
 const body = document.body;
 const feed = $("[data-feed]");
 const toast = $("[data-toast]");
@@ -27,8 +30,10 @@ const selfDeviceType = () => (isPhone() ? "phone" : "desktop");
 
 let currentRoomCode = "";
 let toastTimer = null;
-let ghostSrcRect = null;
 let hasEverLinkedInRoom = false;
+let roomExpiresAt = null;
+let countdownTimer = null;
+let warnedSoon = false;
 const objectUrls = new Set();
 const itemElementsById = new Map();
 
@@ -37,7 +42,7 @@ function say(message) {
   toast.textContent = message;
   toast.classList.add("on");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("on"), 2200);
+  toastTimer = setTimeout(() => toast.classList.remove("on"), 2600);
 }
 
 function nowTime() {
@@ -47,6 +52,78 @@ function nowTime() {
     ":" +
     String(d.getMinutes()).padStart(2, "0")
   );
+}
+
+function formatCountdown(ms) {
+  const clamped = Math.max(0, Math.min(ROOM_TTL_MS, ms));
+  const totalSec = Math.ceil(clamped / 1000);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+function renderCountdown(ms) {
+  const clock = formatCountdown(ms);
+  const isSoon = ms > 0 && ms <= SOON_THRESHOLD_MS;
+  $$("[data-room-ttl]").forEach((el) => {
+    el.textContent = `剩餘 ${clock}`;
+    el.classList.toggle("is-soon", isSoon);
+  });
+  $$("[data-room-ttl-time]").forEach((el) => {
+    el.textContent = clock;
+    el.classList.toggle("is-soon", isSoon);
+  });
+}
+
+function stopCountdown() {
+  clearInterval(countdownTimer);
+  countdownTimer = null;
+  roomExpiresAt = null;
+  warnedSoon = false;
+}
+
+function resetCountdownPlaceholder() {
+  stopCountdown();
+  renderCountdown(ROOM_TTL_MS);
+}
+
+function tickCountdown() {
+  if (!roomExpiresAt) return;
+  const remaining = roomExpiresAt - Date.now();
+  if (remaining <= 0) {
+    renderCountdown(0);
+    handleRoomExpired("每個房間有效時間為 15 分鐘，目前已自動關閉。如需繼續互傳，請開啟新房間。");
+    return;
+  }
+  renderCountdown(remaining);
+  if (remaining <= SOON_THRESHOLD_MS && !warnedSoon) {
+    warnedSoon = true;
+    say("這個房間剩不到 2 分鐘，到期後會自動關閉");
+  }
+}
+
+function startCountdown(expiresAt) {
+  stopCountdown();
+  roomExpiresAt = expiresAt;
+  warnedSoon = false;
+  tickCountdown();
+  if (roomExpiresAt) {
+    countdownTimer = setInterval(tickCountdown, 1000);
+  }
+}
+
+function handleRoomExpired(reason) {
+  stopCountdown();
+  hasEverLinkedInRoom = false;
+  closeMenu();
+  if (lightbox?.open) lightbox.close();
+  mesh.disconnect({ silent: true });
+  clearFeed();
+  const reasonEl = $("[data-expired-reason]");
+  if (reasonEl && reason) {
+    reasonEl.textContent = reason;
+  }
+  setState("expired");
 }
 
 function createIconSvg(paths) {
@@ -66,52 +143,10 @@ const ICONS = {
 };
 
 function setState(next) {
-  const prev = body.dataset.state;
-  if (next === "connecting") {
-    const q = $(".pair [data-qr-box]");
-    if (q) {
-      const r = q.getBoundingClientRect();
-      if (r.width > 0) ghostSrcRect = r;
-    }
-  }
   body.dataset.state = next;
   $$("[data-view]").forEach((v) => {
     v.hidden = !v.dataset.view.split(" ").includes(next);
   });
-
-  if (
-    next === "linked" &&
-    prev !== "linked" &&
-    ghostSrcRect &&
-    !matchMedia("(prefers-reduced-motion:reduce)").matches
-  ) {
-    const target = $(".pill .mini");
-    if (target) {
-      const t = target.getBoundingClientRect();
-      const g = document.createElement("div");
-      g.className = "ghostqr";
-      g.appendChild(createQrSvgElement(getPairingUrl(currentRoomCode), { quiet: 2 }));
-      Object.assign(g.style, {
-        left: ghostSrcRect.left + "px",
-        top: ghostSrcRect.top + "px",
-        width: ghostSrcRect.width + "px",
-      });
-      document.body.appendChild(g);
-      const scale = t.width / ghostSrcRect.width;
-      g.animate(
-        [
-          { transform: "none" },
-          {
-            transform: `translate(${t.left - ghostSrcRect.left}px,${
-              t.top - ghostSrcRect.top
-            }px) scale(${scale})`,
-          },
-        ],
-        { duration: 620, easing: "steps(9,end)" }
-      ).onfinish = () => g.remove();
-    }
-    ghostSrcRect = null;
-  }
 }
 
 function getPairingUrl(roomCode) {
@@ -169,21 +204,36 @@ function updatePeerUi(openPeers) {
     const selfLi = document.createElement("li");
     const selfB = document.createElement("b");
     selfB.textContent = selfLabel();
-    const selfSpan = document.createElement("span");
-    selfSpan.textContent = "本機";
-    selfLi.append(selfB, selfSpan);
+    const selfEm = document.createElement("em");
+    selfEm.textContent = "本機";
+    selfLi.append(selfB, selfEm);
     list.appendChild(selfLi);
 
     for (const p of openPeers) {
       const li = document.createElement("li");
       const b = document.createElement("b");
       b.textContent = p.deviceLabel || (p.deviceType === "phone" ? "手機" : "電腦");
-      const span = document.createElement("span");
-      span.textContent = "直接連線，已加密";
-      li.append(b, span);
+      const em = document.createElement("em");
+      em.textContent = "加密直連";
+      li.append(b, em);
       list.appendChild(li);
     }
   }
+}
+
+function openLightbox(src, name) {
+  if (!lightbox) return;
+  const lbImg = $("img", lightbox);
+  const lbDownload = $("[data-lb-download]", lightbox);
+  if (lbImg) {
+    lbImg.src = src;
+    lbImg.alt = name;
+  }
+  if (lbDownload) {
+    lbDownload.href = src;
+    lbDownload.download = name;
+  }
+  lightbox.showModal();
 }
 
 function appendFeedItem(item) {
@@ -203,32 +253,33 @@ function appendFeedItem(item) {
     const zoomBtn = document.createElement("button");
     zoomBtn.className = "it-img";
     zoomBtn.type = "button";
-    zoomBtn.setAttribute("aria-label", `放大看 ${item.name}`);
+    zoomBtn.setAttribute("aria-label", `放大檢視 ${item.name}`);
     const img = document.createElement("img");
     img.src = item.src;
     img.alt = item.name;
     if (item.width) img.width = item.width;
     if (item.height) img.height = item.height;
     zoomBtn.appendChild(img);
-    zoomBtn.addEventListener("click", () => {
-      const lbImg = $("img", lightbox);
-      lbImg.src = item.src;
-      lbImg.alt = item.name;
-      lightbox.showModal();
-    });
+    zoomBtn.addEventListener("click", () => openLightbox(item.src, item.name));
     main.appendChild(zoomBtn);
 
     const copyImgBtn = document.createElement("button");
     copyImgBtn.className = "act";
     copyImgBtn.type = "button";
-    copyImgBtn.append(createIconSvg(ICONS.copy), Object.assign(document.createElement("span"), { textContent: "複製圖片" }));
+    copyImgBtn.append(
+      createIconSvg(ICONS.copy),
+      Object.assign(document.createElement("span"), { textContent: "複製圖片" })
+    );
     copyImgBtn.addEventListener("click", () => copyImageToClipboard(item.blob, copyImgBtn));
 
     const saveLink = document.createElement("a");
     saveLink.className = "act";
     saveLink.href = item.src;
     saveLink.download = item.name;
-    saveLink.append(createIconSvg(ICONS.save), Object.assign(document.createElement("span"), { textContent: "下載" }));
+    saveLink.append(
+      createIconSvg(ICONS.save),
+      Object.assign(document.createElement("span"), { textContent: "下載" })
+    );
 
     acts.append(copyImgBtn, saveLink);
   } else if (item.kind === "link") {
@@ -241,14 +292,17 @@ function appendFeedItem(item) {
     const hostB = document.createElement("b");
     hostB.textContent = parsedUrl.host;
     const pathSpan = document.createElement("span");
-    pathSpan.textContent = (parsedUrl.pathname + parsedUrl.search + parsedUrl.hash) || "/";
+    pathSpan.textContent = parsedUrl.pathname + parsedUrl.search + parsedUrl.hash || "/";
     linkEl.append(hostB, pathSpan);
     main.appendChild(linkEl);
 
     const copyBtn = document.createElement("button");
     copyBtn.className = "act";
     copyBtn.type = "button";
-    copyBtn.append(createIconSvg(ICONS.copy), Object.assign(document.createElement("span"), { textContent: "複製" }));
+    copyBtn.append(
+      createIconSvg(ICONS.copy),
+      Object.assign(document.createElement("span"), { textContent: "複製" })
+    );
     copyBtn.addEventListener("click", () => copyTextToClipboard(item.text, copyBtn));
 
     const openLink = document.createElement("a");
@@ -256,7 +310,10 @@ function appendFeedItem(item) {
     openLink.href = parsedUrl.href;
     openLink.target = "_blank";
     openLink.rel = "noopener noreferrer";
-    openLink.append(createIconSvg(ICONS.open), Object.assign(document.createElement("span"), { textContent: "開啟" }));
+    openLink.append(
+      createIconSvg(ICONS.open),
+      Object.assign(document.createElement("span"), { textContent: "開啟" })
+    );
 
     acts.append(copyBtn, openLink);
   } else {
@@ -268,7 +325,10 @@ function appendFeedItem(item) {
     const copyBtn = document.createElement("button");
     copyBtn.className = "act";
     copyBtn.type = "button";
-    copyBtn.append(createIconSvg(ICONS.copy), Object.assign(document.createElement("span"), { textContent: "複製" }));
+    copyBtn.append(
+      createIconSvg(ICONS.copy),
+      Object.assign(document.createElement("span"), { textContent: "複製" })
+    );
     copyBtn.addEventListener("click", () => copyTextToClipboard(item.text, copyBtn));
     acts.append(copyBtn);
   }
@@ -331,10 +391,12 @@ async function copyTextToClipboard(text, btn) {
   } catch {
     const t = document.createElement("textarea");
     t.value = text;
-    t.style.cssText = "position:fixed;opacity:0";
+    t.className = "sr";
     document.body.appendChild(t);
     t.select();
-    try { document.execCommand("copy"); } catch {}
+    try {
+      document.execCommand("copy");
+    } catch {}
     t.remove();
   }
   flashButtonDone(btn, "已複製");
@@ -394,8 +456,10 @@ function flashButtonDone(btn, doneText) {
 const mesh = new RtcMeshClient({
   deviceType: selfDeviceType(),
   deviceLabel: selfLabel(),
-  onRoomReady() {
-    // 等待對方加入或正在配對
+  onRoomReady(info) {
+    if (info && typeof info.expiresAt === "number") {
+      startCountdown(info.expiresAt);
+    }
   },
   onConnecting() {
     if (body.dataset.state === "idle") {
@@ -417,17 +481,23 @@ const mesh = new RtcMeshClient({
   onConnectionFailed(reason) {
     const failEl = $("[data-fail-reason]");
     if (failEl && reason) {
-      failEl.textContent = "兩台找到彼此了，但網路不讓它們直接連。把兩台接到同一個 Wi-Fi，再試一次。";
+      failEl.textContent =
+        "兩台裝置已找到彼此，但目前的網路不允許直接連線。請將兩台接到同一個 Wi-Fi 後再試一次。";
     }
     closeMenu();
     setState("failed");
   },
   onSignalingError(msg) {
-    if (body.dataset.state !== "linked") {
+    if (body.dataset.state !== "linked" && body.dataset.state !== "expired") {
       say(msg);
     }
   },
-  onRoomClosed(_kind, message) {
+  onRoomClosed(kind, message) {
+    if (kind === "expired") {
+      handleRoomExpired("每個房間有效時間為 15 分鐘，目前已自動關閉。如需繼續互傳，請開啟新房間。");
+      return;
+    }
+    stopCountdown();
     hasEverLinkedInRoom = false;
     closeMenu();
     clearFeed();
@@ -473,6 +543,7 @@ const mesh = new RtcMeshClient({
 async function joinRoom(roomCode) {
   hasEverLinkedInRoom = false;
   closeMenu();
+  resetCountdownPlaceholder();
   renderRoomQrAndCode(roomCode);
   setState("idle");
   await mesh.connect(roomCode);
@@ -520,7 +591,7 @@ document.addEventListener("click", (e) => {
     mesh.rotateRoom();
     clearFeed();
     startFreshRoom();
-    say("已換新房間，舊的 QR Code 不能用了");
+    say("已換新房間，舊的 QR Code 已失效");
     return;
   }
 
@@ -538,7 +609,7 @@ document.addEventListener("click", (e) => {
     return;
   }
 
-  if (e.target.closest("[data-home]")) {
+  if (e.target.closest("[data-home]") || e.target.closest("[data-new-room]")) {
     startFreshRoom();
   }
 });
@@ -554,7 +625,11 @@ document.addEventListener("keydown", (e) => {
 });
 
 if (lightbox) {
-  lightbox.addEventListener("click", () => lightbox.close());
+  lightbox.addEventListener("click", (e) => {
+    if (e.target === lightbox || e.target.closest("[data-lb-close]")) {
+      lightbox.close();
+    }
+  });
 }
 
 // 手動輸入房間碼加入
@@ -570,7 +645,7 @@ if (joinForm) {
     e.preventDefault();
     const clean = normalizeRoomCode(input.value);
     if (!isValidRoomCode(clean)) {
-      errEl.textContent = "房間碼是 12 碼（不含 0、1、I、L、O），再看一次另一台的畫面";
+      errEl.textContent = "房間碼是 12 碼（不含 0、1、I、L、O），請再確認一次";
       input.focus();
       return;
     }
@@ -578,13 +653,14 @@ if (joinForm) {
     const formatted = formatRoomCode(clean);
     input.value = "";
     clearFeed();
+    resetCountdownPlaceholder();
     renderRoomQrAndCode(formatted);
     setState("connecting");
     await mesh.connect(formatted);
   });
 }
 
-// 統一輸入列：打字、Cmd+V 貼圖/文字、拖曳圖片、選相片
+// 統一輸入列：打字、貼上截圖/文字、拖曳圖片、選相片
 const composer = $("[data-composer]");
 const textarea = composer && $("textarea", composer);
 const fileInput = composer && $('input[type="file"]', composer);
@@ -720,20 +796,22 @@ if (composer && textarea && fileInput) {
 
   const applyPlaceholder = () => {
     textarea.placeholder = isPhone()
-      ? "貼上或輸入"
-      : textarea.dataset.ph || "打字、貼上，或把圖片拖進來";
+      ? "輸入或貼上內容"
+      : textarea.dataset.ph || "輸入文字、貼上截圖，或把圖片拖進來";
   };
   applyPlaceholder();
   addEventListener("resize", applyPlaceholder);
 }
 
 window.addEventListener("beforeunload", () => {
+  stopCountdown();
   mesh.disconnect({ silent: true });
 });
 
 // 啟動：檢查網址 #ROOM_CODE，讀完立即從網址列清除以保護隱私
 (async function boot() {
   updatePeerUi([]);
+  resetCountdownPlaceholder();
   const hashRaw = location.hash.replace(/^#/, "");
   if (hashRaw && isValidRoomCode(hashRaw)) {
     const code = formatRoomCode(hashRaw);

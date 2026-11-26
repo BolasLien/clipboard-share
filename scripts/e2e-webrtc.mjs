@@ -6,6 +6,15 @@ const BASE_URL = process.env.E2E_BASE_URL || "http://127.0.0.1:8787";
 const OUT_DIR = resolve(process.cwd(), ".scratch/e2e");
 mkdirSync(OUT_DIR, { recursive: true });
 
+const FORBIDDEN_COPY = [
+  "掃一下就過去了",
+  "掃一下，就過去了",
+  "不偷聽",
+  "說明書第一頁",
+  "先把邊界講清楚",
+  "⌘V",
+];
+
 // 產生一張最小合法 120x90 PNG（用瀏覽器 canvas 產生最穩且真實）
 async function makePngBuffer(page, color, label) {
   const base64 = await page.evaluate(
@@ -16,7 +25,7 @@ async function makePngBuffer(page, color, label) {
       const ctx = c.getContext("2d");
       ctx.fillStyle = color;
       ctx.fillRect(0, 0, 120, 90);
-      ctx.fillStyle = "#17130A";
+      ctx.fillStyle = "#1A2520";
       ctx.fillRect(8, 8, 104, 74);
       ctx.fillStyle = "#FFFFFF";
       ctx.font = "bold 16px sans-serif";
@@ -79,8 +88,18 @@ async function main() {
     attachCollectors(homeD, "home-desktop", errors, externalRequests);
     await homeD.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
     report.layouts.homeDesktop = await checkLayout(homeD);
-    report.checks.homeCtaHref = await homeD.locator(".hero .cta a.btn").getAttribute("href");
+    report.checks.homeCtaHref = await homeD.locator(".hero .hero-cta a.btn--sage").getAttribute("href");
+    const homeText = await homeD.evaluate(() => document.body.innerText);
+    const homeTitle = await homeD.title();
+    report.checks.homeTitleOk = homeTitle === "ScanChat｜掃描 QR Code，跨裝置互傳文字和圖片";
+    report.checks.homeHeadlineOk = homeText.includes("掃描 QR Code") && homeText.includes("兩台裝置直接互傳");
+    report.checks.homeNoForbiddenCopy = FORBIDDEN_COPY.every((w) => !homeText.includes(w));
+    report.checks.homeDemoQrRendered = (await homeD.locator("[data-demo-qr] svg").count()) === 1;
+    report.checks.homeDemoDefaultValue = await homeD.locator("#tryInput").inputValue();
+    await homeD.click("#tryForm button[type='submit']");
+    report.checks.homeDemoSubmitOk = (await homeD.locator("#demoFeed .bub--fresh").textContent()).includes("訂位代號 6QX9PL");
     await homeD.screenshot({ path: resolve(OUT_DIR, "home-desktop.png"), fullPage: false });
+    await homeD.screenshot({ path: resolve(OUT_DIR, "home-desktop-full.png"), fullPage: true });
     await homeCtxD.close();
 
     const homeCtxM = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -91,7 +110,7 @@ async function main() {
     await homeM.screenshot({ path: resolve(OUT_DIR, "home-phone.png"), fullPage: false });
     await homeCtxM.close();
 
-    // 3. 雙分頁真實 WebRTC P2P 實測
+    // 3. 雙分頁真實 WebRTC P2P 實測 + 15 分鐘倒數 + Lightbox 下載
     const desktopCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const phoneCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const desktopPage = await desktopCtx.newPage();
@@ -103,6 +122,8 @@ async function main() {
     await desktopPage.waitForSelector(".pair [data-qr] svg");
     const roomCode = (await desktopPage.locator(".pair [data-code]").textContent()).trim();
     report.checks.roomCodeFormat = /^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$/.test(roomCode);
+    const idleTtlText = (await desktopPage.locator(".pair [data-room-ttl]").textContent()).trim();
+    report.checks.idleCountdownVisible = /^剩餘\s+\d{2}:\d{2}$/.test(idleTtlText);
     report.layouts.appIdleDesktop = await checkLayout(desktopPage);
     await desktopPage.screenshot({ path: resolve(OUT_DIR, "app-idle-desktop.png") });
 
@@ -118,6 +139,15 @@ async function main() {
     report.checks.webrtcConnected = true;
     report.checks.desktopPeerCount = (await desktopPage.locator("[data-peer-count]").textContent()).trim();
     report.checks.phonePeerCount = (await phonePage.locator("[data-peer-count]").textContent()).trim();
+    const linkedTtlDesktop = (await desktopPage.locator(".bar [data-room-ttl]").textContent()).trim();
+    const linkedTtlPhone = (await phonePage.locator(".bar [data-room-ttl]").textContent()).trim();
+    report.checks.linkedCountdownVisible =
+      /^剩餘\s+\d{2}:\d{2}$/.test(linkedTtlDesktop) && /^剩餘\s+\d{2}:\d{2}$/.test(linkedTtlPhone);
+
+    // 檢查桌面版傳送流容器寬度收斂於 680-720px（r1.md）
+    const feedInWidth = await desktopPage.locator(".feed-in").evaluate((el) => Math.round(el.getBoundingClientRect().width));
+    report.checks.desktopFeedWidth = feedInWidth;
+    report.checks.desktopFeedWidthConverged = feedInWidth >= 680 && feedInWidth <= 720;
 
     // 電腦 -> 手機 文字傳輸
     const msgFromDesktop = "訂位代號 6QX9PL，晚上七點兩位靠窗";
@@ -143,7 +173,7 @@ async function main() {
     report.checks.phoneToDesktopLink = linkHref === linkFromPhone;
 
     // 手機 -> 電腦 圖片傳輸
-    const pngPhone = await makePngBuffer(phonePage, "#FFC400", "PHONE");
+    const pngPhone = await makePngBuffer(phonePage, "#2D6A4F", "PHONE");
     await phonePage.setInputFiles('[data-composer] input[type="file"]', {
       name: "phone-photo.png",
       mimeType: "image/png",
@@ -157,8 +187,17 @@ async function main() {
     });
     report.checks.phoneToDesktopImage = desktopImgW === 120;
 
+    // 驗證圖片 Lightbox 放大與下載按鈕（r1.md）
+    await desktopPage.click(".it--you.it--image .it-img");
+    await desktopPage.waitForSelector("dialog.lb[open]");
+    const lbDownloadName = await desktopPage.locator("[data-lb-download]").getAttribute("download");
+    const lbDownloadHref = await desktopPage.locator("[data-lb-download]").getAttribute("href");
+    report.checks.lightboxDownloadReady =
+      lbDownloadName === "phone-photo.png" && typeof lbDownloadHref === "string" && lbDownloadHref.startsWith("blob:");
+    await desktopPage.click("[data-lb-close]");
+
     // 電腦 -> 手機 圖片傳輸
-    const pngDesktop = await makePngBuffer(desktopPage, "#2F55FF", "DESKTOP");
+    const pngDesktop = await makePngBuffer(desktopPage, "#54665E", "DESKTOP");
     await desktopPage.setInputFiles('[data-composer] input[type="file"]', {
       name: "desktop-shot.png",
       mimeType: "image/png",
@@ -188,21 +227,65 @@ async function main() {
     await desktopPage.screenshot({ path: resolve(OUT_DIR, "app-linked-desktop.png") });
     await phonePage.screenshot({ path: resolve(OUT_DIR, "app-linked-phone.png") });
 
-    // 開啟裝置選單確認無破版
+    // 開啟裝置選單確認倒數與排版無破版
     await desktopPage.click("[data-menubtn]");
     await desktopPage.waitForSelector("[data-menu]:not([hidden])");
+    const menuTtl = (await desktopPage.locator("[data-room-ttl-time]").textContent()).trim();
+    report.checks.menuCountdownVisible = /^\d{2}:\d{2}$/.test(menuTtl);
     report.layouts.appMenuDesktop = await checkLayout(desktopPage);
 
     await desktopCtx.close();
     await phoneCtx.close();
 
-    // 4. 連不上提示（模擬防火牆阻擋所有 ICE 連線）
+    // 4. 房間到期倒數歸零與一鍵開新房（NX-270）
+    const expCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const expPage = await expCtx.newPage();
+    attachCollectors(expPage, "app-expired", errors, externalRequests);
+    await expPage.addInitScript(() => {
+      let shortenedOnce = false;
+      const OrigWS = window.WebSocket;
+      window.WebSocket = class extends OrigWS {
+        addEventListener(type, listener, options) {
+          if (type === "message") {
+            const wrapped = function (ev) {
+              if (!shortenedOnce && typeof ev.data === "string") {
+                try {
+                  const parsed = JSON.parse(ev.data);
+                  if (parsed.type === "welcome") {
+                    shortenedOnce = true;
+                    parsed.expiresAt = Date.now() + 1800;
+                    const fakeEv = new MessageEvent("message", { data: JSON.stringify(parsed) });
+                    return listener.call(this, fakeEv);
+                  }
+                } catch {}
+              }
+              return listener.call(this, ev);
+            };
+            return super.addEventListener(type, wrapped, options);
+          }
+          return super.addEventListener(type, listener, options);
+        }
+      };
+    });
+    await expPage.goto(`${BASE_URL}/app`, { waitUntil: "networkidle" });
+    const firstExpCode = (await expPage.locator(".pair [data-code]").textContent()).trim();
+    await expPage.waitForFunction(() => document.body.dataset.state === "expired", { timeout: 6000 });
+    const expHeading = (await expPage.locator('[data-view="expired"] h1').textContent()).trim();
+    report.checks.expiredPromptVisible = expHeading === "這個房間已到期";
+    report.layouts.appExpiredDesktop = await checkLayout(expPage);
+    await expPage.screenshot({ path: resolve(OUT_DIR, "app-expired-desktop.png") });
+    await expPage.click("[data-new-room]");
+    await expPage.waitForFunction(() => document.body.dataset.state === "idle", { timeout: 5000 });
+    const freshCode = (await expPage.locator(".pair [data-code]").textContent()).trim();
+    report.checks.expiredNewRoomWorks = freshCode !== firstExpCode && freshCode.length === 14;
+    await expCtx.close();
+
+    // 5. 連不上提示（模擬防火牆阻擋所有 ICE 連線）
     const failCtx1 = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const failCtx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const failP1 = await failCtx1.newPage();
     const failP2 = await failCtx2.newPage();
 
-    // 透過 WebSocket.prototype.send 丟棄 ICE 候選，模擬企業防火牆擋掉 P2P
     const dropIceInit = () => {
       const origSend = WebSocket.prototype.send;
       WebSocket.prototype.send = function (data) {
@@ -223,7 +306,7 @@ async function main() {
     await failP2.goto(`${BASE_URL}/app#${failCode}`, { waitUntil: "networkidle" });
 
     await failP1.waitForFunction(() => document.body.dataset.state === "failed", { timeout: 20000 });
-    const failHeading = (await failP1.locator(".fail h1").textContent()).trim();
+    const failHeading = (await failP1.locator('[data-view="failed"] h1').textContent()).trim();
     report.checks.failedWifiPrompt = failHeading === "請切到同一個 Wi-Fi";
     report.layouts.appFailedDesktop = await checkLayout(failP1);
     await failP1.screenshot({ path: resolve(OUT_DIR, "app-failed-desktop.png") });
@@ -239,14 +322,28 @@ async function main() {
 
   const allLayoutsOk = Object.values(report.layouts).every((l) => !l.hasHorizontalOverflow);
   const allChecksOk =
+    report.checks.homeCtaHref === "/app" &&
+    report.checks.homeTitleOk &&
+    report.checks.homeHeadlineOk &&
+    report.checks.homeNoForbiddenCopy &&
+    report.checks.homeDemoQrRendered &&
+    report.checks.homeDemoDefaultValue === "訂位代號 6QX9PL" &&
+    report.checks.homeDemoSubmitOk &&
     report.checks.roomCodeFormat &&
+    report.checks.idleCountdownVisible &&
     report.checks.hashClearedAfterJoin &&
     report.checks.webrtcConnected &&
+    report.checks.linkedCountdownVisible &&
+    report.checks.menuCountdownVisible &&
+    report.checks.desktopFeedWidthConverged &&
     report.checks.desktopToPhoneText &&
     report.checks.phoneToDesktopLink &&
     report.checks.phoneToDesktopImage &&
+    report.checks.lightboxDownloadReady &&
     report.checks.desktopToPhoneImage &&
     report.checks.svgRejected &&
+    report.checks.expiredPromptVisible &&
+    report.checks.expiredNewRoomWorks &&
     report.checks.failedWifiPrompt &&
     report.externalRequests.length === 0 &&
     report.errors.length === 0 &&

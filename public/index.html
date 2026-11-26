@@ -3,129 +3,266 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>ScanChat｜掃一下，就過去了</title>
-  <meta name="description" content="電腦打開網頁，手機掃一下 QR Code，文字和圖片就在兩台裝置之間直接傳。免安裝、免登入、不存雲端。">
+  <title>ScanChat｜掃描 QR Code，跨裝置互傳文字和圖片</title>
+  <meta name="description" content="打開網頁、手機掃碼連線，就能像聊天視窗一樣互傳文字、連結和照片，收到直接複製或下載。免安裝、免登入。">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="ScanChat｜掃一下，就過去了">
-  <meta property="og:description" content="電腦打開網頁，手機掃一下 QR Code，文字和圖片就在兩台裝置之間直接傳。免安裝、免登入、不存雲端。">
+  <meta property="og:title" content="ScanChat｜掃描 QR Code，跨裝置互傳文字和圖片">
+  <meta property="og:description" content="打開網頁、手機掃碼連線，就能像聊天視窗一樣互傳文字、連結和照片，收到直接複製或下載。免安裝、免登入。">
   <meta property="og:image" content="/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/fonts.css">
   <link rel="stylesheet" href="/site.css">
 </head>
 <body>
-<a class="skip" href="#main">跳到內容</a>
-<header class="hero" id="top">
-  <nav class="nav">
-    <a class="brand" href="#top"><img src="/icon.svg" alt="" width="40" height="40">ScanChat</a>
-    <span class="nav-r">
-      <a class="nl" href="#how">怎麼用</a>
-      <a class="nl" href="#vs">跟別的比</a>
-      <a class="nl" href="https://github.com/BolasLien/clipboard-share" target="_blank" rel="noopener noreferrer">GitHub</a>
-      <a class="btn btn--sm" href="/app">開始使用</a>
-    </span>
-  </nav>
-  <div class="head">
-    <h1><span>掃一下，</span><span>就過去了。</span></h1>
-    <div class="side">
-      <p class="lead">電腦打開網頁，手機掃 QR Code。文字、連結、圖片就在兩台裝置之間直接傳。</p>
-      <p class="cta"><a class="btn" href="/app">開始使用</a><span>免安裝、免登入</span></p>
+<a class="skip" href="#main">跳到主要內容</a>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="#top">
+      <img src="/icon.svg" alt="" width="30" height="30">
+      <span>ScanChat</span>
+    </a>
+    <nav class="nav" aria-label="主導覽">
+      <a href="#how">三個步驟</a>
+      <a href="#privacy">隱私說明</a>
+      <a href="#vs">使用比較</a>
+      <a href="https://github.com/BolasLien/clipboard-share" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a class="btn btn--sage btn--sm" href="/app">開始使用</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <span class="tag-pill">免安裝・免登入・不留紀錄</span>
+      <h1>掃描 QR Code，<br>兩台裝置直接互傳</h1>
+      <p class="lead">打開網頁、手機掃碼連線，就能像聊天視窗一樣互傳文字、連結和照片，收到直接複製或下載。免安裝、免登入。</p>
+      <div class="hero-cta">
+        <a class="btn btn--sage" href="/app">開始使用</a>
+        <a class="btn btn--soft" href="#how">三個步驟</a>
+      </div>
+    </div>
+
+    <div class="chat-demo" aria-label="電腦與手機配對後互傳訊息的示意視窗">
+      <div class="demo-hd">
+        <div class="demo-pair">
+          <div class="demo-qr" data-demo-qr></div>
+          <div>
+            <b>已配對：這台電腦 ↔ 手機</b>
+            <span>掃碼配對後，兩台裝置點對點直接傳送</span>
+          </div>
+        </div>
+        <span class="demo-badge">本頁示意，不連網</span>
+      </div>
+
+      <ol class="demo-feed" id="demoFeed" aria-live="polite">
+        <li class="bub bub--you">
+          <div class="bub-box">取貨門市：中山站前店，末三碼 482</div>
+          <span class="bub-meta">手機 10:21</span>
+        </li>
+        <li class="bub bub--me">
+          <div class="bub-box">https://scanchat.bolaslien.com</div>
+          <span class="bub-meta">這台電腦 10:24・已送達</span>
+        </li>
+      </ol>
+
+      <form class="demo-input" id="tryForm" autocomplete="off">
+        <label class="sr" for="tryInput">在本頁試傳剪貼簿內容（本頁示意，不連網）</label>
+        <input id="tryInput" maxlength="40" value="訂位代號 6QX9PL" enterkeyhint="send">
+        <button class="btn btn--sage btn--sm" type="submit">試傳看看</button>
+      </form>
+      <p class="demo-note">本頁示意，不連網；點「開始使用」開啟真實房間。</p>
     </div>
   </div>
-  <div class="stage"><canvas id="stage" role="img" aria-label="動畫：電腦上的 QR Code 拆成方塊，飛到手機上拼成文字；手機上的圖片再飛回電腦"></canvas></div>
-  <p class="cap" id="cap" aria-live="polite">QR Code 只用來配對。連上以後，你打的字直接傳到手機。</p>
-  <form class="say" id="say" autocomplete="off">
-    <label for="saytxt">試傳一句話（示意，最多 6 個字）</label>
-    <div>
-      <input id="saytxt" maxlength="6" value="我到了" enterkeyhint="send">
-      <button class="btn btn--ink" type="submit">傳到手機</button>
-    </div>
-  </form>
-</header>
+</section>
+
 <main id="main">
-  <section class="how" id="how" aria-labelledby="h1">
-    <h2 id="h1">三步</h2>
-    <ol class="steps">
-      <li><div class="pic" data-bm="laptop"></div><h3><b>1</b>電腦打開網頁</h3><p>QR Code 在你的瀏覽器裡產生，旁邊附房間碼。</p></li>
-      <li><div class="pic" data-bm="phone"></div><h3><b>2</b>手機掃一下</h3><p>掃完就連上。不用裝 App，也不用登入。</p></li>
-      <li><div class="pic" data-bm="swap"></div><h3><b>3</b>互相傳</h3><p>貼文字、貼截圖、選相片，兩邊都能送。</p></li>
-    </ol>
-  </section>
-
-  <section class="talk" aria-labelledby="h2">
-    <h2 id="h2">伺服器只介紹一次</h2>
-    <p class="big">兩台裝置用 WebRTC 直接連，內容全程加密。伺服器幫兩邊找到對方，之後就睡了。</p>
-    <ol class="dlg">
-      <li><span class="av" data-bm="laptop"></span><p><b>電腦</b>我開了房間 K7QM，手機在哪？</p></li>
-      <li class="r"><span class="av" data-bm="server"></span><p><b>伺服器</b>它剛掃了你的碼。這是它的位址，你們自己講。</p></li>
-      <li><span class="av" data-bm="phone"></span><p><b>手機</b>收到。訂位代號給你：6QX9PL。</p></li>
-      <li class="r zz"><span class="av" data-bm="sleep"></span><p><b>伺服器</b>……（沒聽到，睡著了）</p></li>
-    </ol>
-    <dl class="know">
-      <div><dt>它知道</dt><dd>房間的配對資料、兩台的連線位址</dd></div>
-      <div><dt>它不知道</dt><dd>你傳的文字、連結、圖片</dd></div>
-      <div><dt>什麼時候消失</dt><dd>關掉分頁，這次的紀錄就清空</dd></div>
-    </dl>
-  </section>
-
-  <section class="look" aria-labelledby="h3">
-    <h2 id="h3">連上以後</h2>
-    <div class="shots">
-      <img class="d" src="/img/app-desktop.png" width="1440" height="900" alt="電腦上的傳送匣">
-      <img class="m" src="/img/app-phone.png" width="390" height="844" alt="手機上的傳送匣">
-    </div>
-    <ul class="caps">
-      <li><span data-bm="text"></span><b>文字</b>一鍵複製</li>
-      <li><span data-bm="link"></span><b>連結</b>認得出來，直接開</li>
-      <li><span data-bm="image"></span><b>圖片</b>看大圖再下載</li>
-      <li><span data-bm="key"></span><b>截圖</b>⌘V 就送出</li>
-    </ul>
-  </section>
-
-  <section class="vs" id="vs" aria-labelledby="h4">
-    <h2 id="h4">選哪一個</h2>
-    <div class="tbl" role="region" aria-label="跟常見傳法比較" tabindex="0">
-      <table>
-        <thead>
-          <tr><td></td><th scope="col" class="me">ScanChat</th><th scope="col">LINE 傳給自己</th><th scope="col">AirDrop</th></tr>
-        </thead>
-        <tbody>
-          <tr><th scope="row">適合</th><td class="me">一段文字、一條連結、幾張圖</td><td>想留著以後查</td><td>大檔案、整批相片</td></tr>
-          <tr><th scope="row">準備</th><td class="me">打開網頁</td><td>裝 LINE，兩邊登入同一個帳號</td><td>Apple 裝置內建，部分 Android 手機也能互傳</td></tr>
-          <tr><th scope="row">Android 到 Mac</th><td class="me">可以</td><td>可以</td><td>看手機型號</td></tr>
-          <tr><th scope="row">借來的電腦</th><td class="me">開分頁，用完關掉</td><td>要登入自己的 LINE</td><td>要是 Mac，還要開放接收</td></tr>
-          <tr><th scope="row">內容走哪裡</th><td class="me">兩台直接連</td><td>LINE 的伺服器</td><td>兩台直接連</td></tr>
-          <tr><th scope="row">之後</th><td class="me">關掉就沒了</td><td>留在聊天室</td><td>存成檔案</td></tr>
-        </tbody>
-      </table>
+  <section class="sec" id="how" aria-labelledby="h-how">
+    <div class="wrap">
+      <div class="sec-hd">
+        <h2 id="h-how">三個步驟開始使用</h2>
+        <p>不用註冊帳號，也不用下載 App。</p>
+      </div>
+      <ol class="steps">
+        <li>
+          <span class="step-badge">1</span>
+          <h3>打開網頁</h3>
+          <p>自動產生臨時 QR Code 與房間碼。</p>
+        </li>
+        <li>
+          <span class="step-badge">2</span>
+          <h3>掃描 QR Code</h3>
+          <p>用另一台裝置相機掃碼加入，iPhone、Android、電腦都能用。</p>
+        </li>
+        <li>
+          <span class="step-badge">3</span>
+          <h3>互傳並立即複製</h3>
+          <p>傳送文字、連結或照片，畫面會清楚標示哪台裝置發出，收到直接按複製或下載。</p>
+        </li>
+      </ol>
     </div>
   </section>
 
-  <section class="lim" aria-labelledby="h5">
-    <h2 id="h5">說明書第一頁</h2>
-    <ul>
-      <li><b>兩台都要開著網頁</b>其中一台關掉，連線就斷。</li>
-      <li><b>有些網路會擋</b>公司或公共 Wi-Fi 可能不讓裝置互連，換到同一個 Wi-Fi 再試。</li>
-      <li><b>只傳文字和圖片</b>影片和大檔案請用別的方法。</li>
-      <li><b>收到要按複製</b>網頁不會自動寫進你的剪貼簿。</li>
-    </ul>
+  <section class="sec sec--white" id="privacy" aria-labelledby="h-priv">
+    <div class="wrap">
+      <div class="sec-hd">
+        <h2 id="h-priv">你的內容不會存放在伺服器上</h2>
+        <p>兩台裝置完成配對後直接建立加密連線，傳送內容不經過雲端存檔。</p>
+      </div>
+      <ol class="fact-grid">
+        <li class="fact-card">
+          <span class="fact-num">01</span>
+          <h3>兩台裝置間加密直傳</h3>
+          <p>傳送的文字、連結與圖片只在兩台裝置之間加密直傳，不會存放在伺服器上。</p>
+        </li>
+        <li class="fact-card">
+          <span class="fact-num">02</span>
+          <h3>每個房間有效 15 分鐘</h3>
+          <p>每個房間有效 15 分鐘，聊天室會即時顯示剩餘倒數，到期自動失效。</p>
+        </li>
+        <li class="fact-card">
+          <span class="fact-num">03</span>
+          <h3>關掉分頁就清空紀錄</h3>
+          <p>關掉網頁分頁即清空本次傳送紀錄，不保留任何雲端歷史。</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="features" aria-labelledby="h-caps">
+    <div class="wrap">
+      <div class="sec-hd">
+        <h2 id="h-caps">主要功能</h2>
+      </div>
+      <div class="caps-grid">
+        <article class="cap-card">
+          <h3>文字一鍵複製</h3>
+          <p>保留原本換行，點一下「複製」直接進剪貼簿。</p>
+        </article>
+        <article class="cap-card">
+          <h3>連結直接開啟</h3>
+          <p>自動辨識網址格式，點一下就能在新分頁開啟。</p>
+        </article>
+        <article class="cap-card">
+          <h3>圖片放大預覽與下載</h3>
+          <p>照片或單據可先放大看清楚細節，再下載或複製。</p>
+        </article>
+        <article class="cap-card">
+          <h3>截圖直接貼上傳送</h3>
+          <p>支援貼上截圖或拖曳圖片進視窗，不用先另存檔案。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sec--white" id="vs" aria-labelledby="h-vs">
+    <div class="wrap">
+      <div class="sec-hd">
+        <h2 id="h-vs">什麼情況選哪一個</h2>
+      </div>
+      <div class="tbl-wrap" role="region" aria-label="ScanChat 與 LINE、AirDrop 比較" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">情境</th>
+              <th scope="col" class="me">ScanChat</th>
+              <th scope="col">LINE 傳給自己</th>
+              <th scope="col">AirDrop</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">最適合</th>
+              <td class="me">一段文字、一條連結、幾張圖</td>
+              <td>想留著以後查</td>
+              <td>大檔案、整批相片</td>
+            </tr>
+            <tr>
+              <th scope="row">準備方式</th>
+              <td class="me">打開網頁</td>
+              <td>兩邊登入同一個帳號</td>
+              <td>Apple 內建，部分 Android 也能互傳</td>
+            </tr>
+            <tr>
+              <th scope="row">Android 到 Mac</th>
+              <td class="me">可以</td>
+              <td>可以</td>
+              <td>看手機型號</td>
+            </tr>
+            <tr>
+              <th scope="row">借來的電腦</th>
+              <td class="me">開分頁，用完關掉</td>
+              <td>要登入自己的 LINE</td>
+              <td>要是 Mac，還要開放接收</td>
+            </tr>
+            <tr>
+              <th scope="row">內容走哪裡</th>
+              <td class="me">兩台直接連</td>
+              <td>LINE 的伺服器</td>
+              <td>兩台直接連</td>
+            </tr>
+            <tr>
+              <th scope="row">用完之後</th>
+              <td class="me">關掉就沒了</td>
+              <td>留在聊天室</td>
+              <td>存成檔案</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="notice" aria-labelledby="h-lim">
+    <div class="wrap">
+      <div class="sec-hd">
+        <h2 id="h-lim">使用前須知</h2>
+      </div>
+      <ul class="limits">
+        <li>
+          <b>15 分鐘自動關閉</b>
+          <span>每個房間有效 15 分鐘，到期後自動失效，需要繼續使用請開新房間。</span>
+        </li>
+        <li>
+          <b>兩台裝置都要開著網頁</b>
+          <span>其中一台關掉分頁，點對點連線就會中斷。</span>
+        </li>
+        <li>
+          <b>部分網路可能限制連線</b>
+          <span>公司或公共 Wi-Fi 可能限制裝置互連，請換同一個 Wi-Fi 或開手機熱點再試。</span>
+        </li>
+        <li>
+          <b>僅支援文字與圖片</b>
+          <span>圖片單張上限 10 MB，影片或其他大檔案請使用雲端硬碟。</span>
+        </li>
+        <li>
+          <b>收到後需手動點擊複製</b>
+          <span>網頁不會在背景自動改寫你的剪貼簿，收到後請點擊「複製」。</span>
+        </li>
+      </ul>
+    </div>
   </section>
 </main>
-<footer class="end">
-  <canvas id="endc" aria-hidden="true"></canvas>
-  <h2>換你掃。</h2>
-  <p class="cta">
-    <a class="btn btn--ink" href="/app">開始使用</a>
-    <a class="btn btn--w" href="https://github.com/BolasLien/clipboard-share" target="_blank" rel="noopener noreferrer">看原始碼</a>
-  </p>
-  <p class="foot">
-    <span>ScanChat</span>
-    <span>MIT License</span>
-    <a href="https://bolaslien.github.io/" target="_blank" rel="noopener noreferrer">作者 Bolas</a>
-  </p>
+
+<footer class="footer">
+  <div class="wrap footer-box">
+    <div>
+      <h2>現在就試試看</h2>
+      <p>免安裝、免登入，打開就能開始傳送。</p>
+      <div class="hero-cta">
+        <a class="btn btn--sage" href="/app">開始使用</a>
+        <a class="btn btn--soft" href="https://github.com/BolasLien/clipboard-share" target="_blank" rel="noopener noreferrer">看原始碼</a>
+      </div>
+    </div>
+    <div class="foot-meta">
+      <span>ScanChat</span>
+      <span>MIT License</span>
+      <a href="https://bolaslien.github.io/" target="_blank" rel="noopener noreferrer">作者 Bolas</a>
+    </div>
+  </div>
 </footer>
-<script src="/bitmaps.js"></script>
-<script src="/site.js"></script>
+
+<script type="module" src="/site.js"></script>
 </body>
 </html>
