@@ -1,8 +1,10 @@
-# Clipboard Share
+# ScanChat
+
+> 原名 Clipboard Share。線上網址：[https://scanchat.ltzuen.workers.dev](https://scanchat.ltzuen.workers.dev)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-掃一下，就過去了。免安裝、免登入、純網頁跨裝置剪貼簿（WebRTC P2P）。
+掃一下，就過去了。掃碼即開的跨裝置點對點聊天傳送窗（WebRTC P2P），免安裝、免登入、不存雲端。
 
 電腦打開網頁，手機掃一下 QR Code，文字、連結與圖片就在兩台裝置之間直接傳送；伺服器只負責一次性的配對牽線，不接收、不經過、也不儲存任何剪貼簿內容。
 

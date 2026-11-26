@@ -24,7 +24,7 @@ export default {
         );
       }
       return applySecurityHeaders(
-        Response.json({ ok: true, service: "clipboard-share-signaling" }),
+        Response.json({ ok: true, service: "scanchat-signaling" }),
         request,
         { noStore: true }
       );

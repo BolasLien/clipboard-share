@@ -59,7 +59,7 @@ describe("Cloudflare Worker HTTP & WebSocket Signaling integration", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       ok: true,
-      service: "clipboard-share-signaling",
+      service: "scanchat-signaling",
     });
     expect(res.headers.get("Content-Security-Policy")).toContain("script-src 'self'");
     expect(res.headers.get("Content-Security-Policy")).not.toContain("unsafe-inline");
