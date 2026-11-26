@@ -1,6 +1,6 @@
 # ScanChat
 
-> 原名 Clipboard Share。線上網址：[https://scanchat.ltzuen.workers.dev](https://scanchat.ltzuen.workers.dev)
+> 原名 Clipboard Share。線上網址：[https://scanchat.bolaslien.com](https://scanchat.bolaslien.com)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
