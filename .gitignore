@@ -1,33 +1,22 @@
-# Python
+# Dependencies & build artifacts
+node_modules/
+.wrangler/
+.scratch/
+dist/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+
+# Legacy Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-env/
-venv/
-ENV/
 .venv/
 
-# Operating System Files
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
-
-# IDE & Editors
-.vscode/
-.idea/
-*.sublime-project
-*.sublime-workspace
-*.swp
-*.swo
-*~
-
-# Logs & Temporary
-*.log
-.scratch/
-.playwright-mcp/
+# Environment
+.dev.vars
+.env
+.env.*

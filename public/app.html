@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+  <title>傳送匣｜Clipboard Share</title>
+  <meta name="description" content="用另一台的相機掃 QR Code，文字和圖片點對點直接傳，不經過伺服器存檔。">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body data-state="idle">
+<main class="pair" data-view="idle connecting">
+  <a class="brand" href="/"><img src="/icon.svg" alt="" width="40" height="40">Clipboard Share</a>
+  <div class="card">
+    <h1>
+      <span class="w-idle">用另一台的相機掃</span>
+      <span class="w-con" aria-live="polite">連線中</span>
+    </h1>
+    <div class="qrbox" data-qr-box>
+      <span data-qr="2" aria-label="配對用 QR Code"></span>
+    </div>
+    <p class="code">
+      <span data-code>----</span>
+      <button class="act" type="button" data-copycode><span>複製碼</span></button>
+      <button class="act" type="button" data-copylink><span>複製連結</span></button>
+    </p>
+  </div>
+  <form data-join class="join">
+    <label for="jc">或輸入另一台的房間碼</label>
+    <div>
+      <input id="jc" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="14">
+      <button class="btn" type="submit">加入</button>
+    </div>
+    <p data-joinerr class="err" role="alert"></p>
+  </form>
+  <p class="hint" data-room-hint>點對點加密直連・關掉分頁就清空</p>
+</main>
+
+<main class="fail" data-view="failed" hidden>
+  <a class="brand" href="/"><img src="/icon.svg" alt="" width="40" height="40">Clipboard Share</a>
+  <div class="scene" aria-hidden="true">
+    <span data-bm="laptop"></span>
+    <span data-bm="brick"></span>
+    <span data-bm="phone"></span>
+  </div>
+  <h1>請切到同一個 Wi-Fi</h1>
+  <p data-fail-reason>兩台找到彼此了，但網路不讓它們直接連。把兩台接到同一個 Wi-Fi，再試一次。</p>
+  <p class="why">公司、學校和公共 Wi-Fi 比較容易擋。也可以用手機開熱點，讓電腦連上。</p>
+  <p class="fbtn">
+    <button class="btn" type="button" data-retry>再試一次</button>
+    <button class="btn btn--w" type="button" data-home>換一個房間</button>
+  </p>
+</main>
+
+<div class="box" data-view="linked" hidden>
+  <header class="bar">
+    <a class="home" href="/" aria-label="回到官網"><img src="/icon.svg" alt="" width="40" height="40"></a>
+    <p class="devs"><b data-me>這台電腦</b><i aria-hidden="true"></i><b data-you>手機</b></p>
+    <button class="pill" type="button" data-menubtn aria-expanded="false" aria-controls="menu">
+      <span data-qr="0" class="mini"></span>
+      <span data-peer-count>2 台已連線</span>
+    </button>
+    <div class="menu" id="menu" data-menu hidden>
+      <div class="m-qr">
+        <span data-qr="2"></span>
+        <p>
+          <b>再加一台</b>
+          掃這個，或輸入<br>
+          <span class="mono" data-code>----</span><br>
+          <button class="act act--inline" type="button" data-copylink><span>複製配對連結</span></button>
+        </p>
+      </div>
+      <ul class="m-dev" data-peer-list></ul>
+      <div class="m-act">
+        <button class="btn btn--w" type="button" data-rotate>換新房間</button>
+        <button class="btn btn--w" type="button" data-off>全部斷線</button>
+      </div>
+    </div>
+  </header>
+  <main class="feed" data-scroll tabindex="0" aria-label="傳送紀錄">
+    <div class="empty">
+      <p>連上了！</p>
+      <p>打一句，另一邊馬上看到。</p>
+    </div>
+    <ol data-feed aria-live="polite"></ol>
+  </main>
+  <form class="composer" data-composer>
+    <label class="pick">
+      <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple class="sr">
+      <span data-bm="image"></span>
+      <span class="sr">選圖片</span>
+    </label>
+    <textarea rows="1" aria-label="要傳的文字" data-ph="打字、⌘V 貼上文字或截圖，也可以把圖片拖進來"></textarea>
+    <button class="btn send" type="submit">送出</button>
+  </form>
+  <div class="drop" aria-hidden="true"><p>放開就送出</p></div>
+</div>
+
+<dialog class="lb" data-lightbox aria-label="大圖">
+  <img alt="">
+  <button class="btn" type="button">關閉</button>
+</dialog>
+<div class="toast" data-toast role="status" aria-live="polite"></div>
+
+<script src="/bitmaps.js"></script>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "clipboard-share",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "免安裝純網頁跨裝置剪貼簿（WebRTC P2P + Cloudflare Workers Signaling）",
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build:vendor": "node scripts/build-vendor.mjs",
+    "e2e": "node scripts/e2e-webrtc.mjs"
+  },
+  "dependencies": {
+    "qrcode-generator": "^1.4.4"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "latest",
+    "@cloudflare/workers-types": "^5.20261123.1",
+    "playwright": "^1.52.0",
+    "typescript": "^5.8.3",
+    "vitest": "^4.1.0",
+    "wrangler": "^4.168.0"
+  }
+}

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Clipboard Share｜掃一下，就過去了</title>
+  <meta name="description" content="電腦打開網頁，手機掃一下 QR Code，文字和圖片就在兩台裝置之間直接傳。免安裝、免登入、不存雲端。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Clipboard Share｜掃一下，就過去了">
+  <meta property="og:description" content="電腦打開網頁，手機掃一下 QR Code，文字和圖片就在兩台裝置之間直接傳。免安裝、免登入、不存雲端。">
+  <meta property="og:image" content="/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到內容</a>
+<header class="hero" id="top">
+  <nav class="nav">
+    <a class="brand" href="#top"><img src="/icon.svg" alt="" width="40" height="40">Clipboard Share</a>
+    <span class="nav-r">
+      <a class="nl" href="#how">怎麼用</a>
+      <a class="nl" href="#vs">跟別的比</a>
+      <a class="nl" href="https://github.com/BolasLien/clipboard-share" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a class="btn btn--sm" href="/app">開始使用</a>
+    </span>
+  </nav>
+  <div class="head">
+    <h1><span>掃一下，</span><span>就過去了。</span></h1>
+    <div class="side">
+      <p class="lead">電腦打開網頁，手機掃 QR Code。文字、連結、圖片就在兩台裝置之間直接傳。</p>
+      <p class="cta"><a class="btn" href="/app">開始使用</a><span>免安裝、免登入</span></p>
+    </div>
+  </div>
+  <div class="stage"><canvas id="stage" role="img" aria-label="動畫：電腦上的 QR Code 拆成方塊，飛到手機上拼成文字；手機上的圖片再飛回電腦"></canvas></div>
+  <p class="cap" id="cap" aria-live="polite">QR Code 只用來配對。連上以後，你打的字直接傳到手機。</p>
+  <form class="say" id="say" autocomplete="off">
+    <label for="saytxt">試傳一句話（示意，最多 6 個字）</label>
+    <div>
+      <input id="saytxt" maxlength="6" value="我到了" enterkeyhint="send">
+      <button class="btn btn--ink" type="submit">傳到手機</button>
+    </div>
+  </form>
+</header>
+<main id="main">
+  <section class="how" id="how" aria-labelledby="h1">
+    <h2 id="h1">三步</h2>
+    <ol class="steps">
+      <li><div class="pic" data-bm="laptop"></div><h3><b>1</b>電腦打開網頁</h3><p>QR Code 在你的瀏覽器裡產生，旁邊附房間碼。</p></li>
+      <li><div class="pic" data-bm="phone"></div><h3><b>2</b>手機掃一下</h3><p>掃完就連上。不用裝 App，也不用登入。</p></li>
+      <li><div class="pic" data-bm="swap"></div><h3><b>3</b>互相傳</h3><p>貼文字、貼截圖、選相片，兩邊都能送。</p></li>
+    </ol>
+  </section>
+
+  <section class="talk" aria-labelledby="h2">
+    <h2 id="h2">伺服器只介紹一次</h2>
+    <p class="big">兩台裝置用 WebRTC 直接連，內容全程加密。伺服器幫兩邊找到對方，之後就睡了。</p>
+    <ol class="dlg">
+      <li><span class="av" data-bm="laptop"></span><p><b>電腦</b>我開了房間 K7QM，手機在哪？</p></li>
+      <li class="r"><span class="av" data-bm="server"></span><p><b>伺服器</b>它剛掃了你的碼。這是它的位址，你們自己講。</p></li>
+      <li><span class="av" data-bm="phone"></span><p><b>手機</b>收到。訂位代號給你：6QX9PL。</p></li>
+      <li class="r zz"><span class="av" data-bm="sleep"></span><p><b>伺服器</b>……（沒聽到，睡著了）</p></li>
+    </ol>
+    <dl class="know">
+      <div><dt>它知道</dt><dd>房間的配對資料、兩台的連線位址</dd></div>
+      <div><dt>它不知道</dt><dd>你傳的文字、連結、圖片</dd></div>
+      <div><dt>什麼時候消失</dt><dd>關掉分頁，這次的紀錄就清空</dd></div>
+    </dl>
+  </section>
+
+  <section class="look" aria-labelledby="h3">
+    <h2 id="h3">連上以後</h2>
+    <div class="shots">
+      <img class="d" src="/img/app-desktop.png" width="1440" height="900" alt="電腦上的傳送匣">
+      <img class="m" src="/img/app-phone.png" width="390" height="844" alt="手機上的傳送匣">
+    </div>
+    <ul class="caps">
+      <li><span data-bm="text"></span><b>文字</b>一鍵複製</li>
+      <li><span data-bm="link"></span><b>連結</b>認得出來，直接開</li>
+      <li><span data-bm="image"></span><b>圖片</b>看大圖再下載</li>
+      <li><span data-bm="key"></span><b>截圖</b>⌘V 就送出</li>
+    </ul>
+  </section>
+
+  <section class="vs" id="vs" aria-labelledby="h4">
+    <h2 id="h4">選哪一個</h2>
+    <div class="tbl" role="region" aria-label="跟常見傳法比較" tabindex="0">
+      <table>
+        <thead>
+          <tr><td></td><th scope="col" class="me">Clipboard Share</th><th scope="col">LINE 傳給自己</th><th scope="col">AirDrop</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">適合</th><td class="me">一段文字、一條連結、幾張圖</td><td>想留著以後查</td><td>大檔案、整批相片</td></tr>
+          <tr><th scope="row">準備</th><td class="me">打開網頁</td><td>裝 LINE，兩邊登入同一個帳號</td><td>Apple 裝置內建，部分 Android 手機也能互傳</td></tr>
+          <tr><th scope="row">Android 到 Mac</th><td class="me">可以</td><td>可以</td><td>看手機型號</td></tr>
+          <tr><th scope="row">借來的電腦</th><td class="me">開分頁，用完關掉</td><td>要登入自己的 LINE</td><td>要是 Mac，還要開放接收</td></tr>
+          <tr><th scope="row">內容走哪裡</th><td class="me">兩台直接連</td><td>LINE 的伺服器</td><td>兩台直接連</td></tr>
+          <tr><th scope="row">之後</th><td class="me">關掉就沒了</td><td>留在聊天室</td><td>存成檔案</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="lim" aria-labelledby="h5">
+    <h2 id="h5">說明書第一頁</h2>
+    <ul>
+      <li><b>兩台都要開著網頁</b>其中一台關掉，連線就斷。</li>
+      <li><b>有些網路會擋</b>公司或公共 Wi-Fi 可能不讓裝置互連，換到同一個 Wi-Fi 再試。</li>
+      <li><b>只傳文字和圖片</b>影片和大檔案請用別的方法。</li>
+      <li><b>收到要按複製</b>網頁不會自動寫進你的剪貼簿。</li>
+    </ul>
+  </section>
+</main>
+<footer class="end">
+  <canvas id="endc" aria-hidden="true"></canvas>
+  <h2>換你掃。</h2>
+  <p class="cta">
+    <a class="btn btn--ink" href="/app">開始使用</a>
+    <a class="btn btn--w" href="https://github.com/BolasLien/clipboard-share" target="_blank" rel="noopener noreferrer">看原始碼</a>
+  </p>
+  <p class="foot">
+    <span>Clipboard Share</span>
+    <span>MIT License</span>
+    <a href="https://bolaslien.github.io/" target="_blank" rel="noopener noreferrer">作者 Bolas</a>
+  </p>
+</footer>
+<script src="/bitmaps.js"></script>
+<script src="/site.js"></script>
+</body>
+</html>

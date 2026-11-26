@@ -1,135 +1,56 @@
 # Clipboard Share
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python: 3.8+](https://img.shields.io/badge/Python-3.8+-brightgreen.svg)](https://www.python.org/)
-[![macOS](https://img.shields.io/badge/Platform-macOS-lightgrey.svg)](https://www.apple.com/macos/)
 
-零依賴、純區域網路運行的跨裝置文字與圖片剪貼簿同步工具（Android / iOS ⇄ macOS）。
+掃一下，就過去了。免安裝、免登入、純網頁跨裝置剪貼簿（WebRTC P2P）。
 
----
+電腦打開網頁，手機掃一下 QR Code，文字、連結與圖片就在兩台裝置之間直接傳送；伺服器只負責一次性的配對牽線，不接收、不經過、也不儲存任何剪貼簿內容。
 
-## 解決問題
+## 產品結構
 
-* 手機（例如 Android Chrome）複製了長段文字、Token、連結或拍攝截圖，需要傳送至 Mac，但雙端未安裝共同通訊軟體（如 LINE、Telegram、Slack）。
-* 避免將敏感字串或相片上傳至第三方雲端或免洗網頁圖床，確保隱私安全。
-* 免裝額外 App 與 AirDrop，達成跨平台雙向秒級剪貼傳輸。
+- **`/`（產品介紹官網）**：C 像素視覺風格、首屏互動試傳舞台、三步說明、隱私架構對話圖、與 LINE / AirDrop 的比較表。
+- **`/app`（專屬傳送匣應用）**：
+  - 未連線時聚焦中央配對卡（純前端本地產生 SVG QR Code，不呼叫外部 QR API，附 12 碼高熵房間碼與一鍵複製連結）。
+  - 手機掃碼或輸入房間碼後，自動建立 WebRTC P2P DataChannel（DTLS 加密），QR Code 收進頂部狀態列（顯示連線台數，可點開加裝置、換新房間或全部斷線）。
+  - 單一即時傳送流（文字一鍵複製、連結自動辨識可開啟、圖片縮圖預覽／大圖 Lightbox／複製／下載）＋ 下方統一輸入列（打字、`Cmd+V` 貼文字或截圖、拖曳圖片、手機選相片）。
+  - 遇企業或公共 Wi-Fi 防火牆阻擋 P2P 時，顯示「請切到同一個 Wi-Fi」引導畫面。
 
----
+## 技術架構
 
-## 核心特性
+- **Frontend**：原生 HTML / CSS / ES Modules（無重型框架），本地打包 `qrcode-generator` 產生像素 SVG QR Code。
+- **Signaling**：Cloudflare Workers + Durable Objects（WebSocket Hibernation API），僅負責房間配對與 SDP/ICE 交換：
+  - 房間碼以 `crypto.getRandomValues` 產生（12 碼無混淆字元，約 58.9 bits 熵），置於 URL `#` fragment，開啟後即清除；Signaling URL 僅使用房間碼的 SHA-256 雜湊。
+  - SDP 交換附帶 `HMAC-SHA256(roomCode, dtlsFingerprint)` 驗證，防止惡意 Signaling 中間人竄改。
+  - 房間 15 分鐘過期自動清理、單房上限 4 台裝置、per-IP / per-peer 速率限制、嚴格訊息白名單與同源 WebSocket 驗證。
+- **P2P 傳輸**：純 WebRTC DataChannel（僅使用 STUN，不設 TURN 中繼），圖片採雙端 Magic Bytes 驗證（允許 PNG / JPG / WebP / GIF / AVIF，上限 10 MB，16 KB 分片傳輸）。
 
-* **零第三方套件依賴 (Zero Dependencies)**：僅使用 Python 3 標準函式庫與 macOS 內建工具（`pbcopy`、`osascript`、`sips`），無需執行 `pip install`。
-* **原生剪貼簿與自動存檔**：
-  * **全格式支援**：支援包含 HEIC/HEIF 等手機相片格式，伺服端自動轉檔生成高相容 Web 預覽，瀏覽器不破圖。
-  * **系統級剪貼簿整合**：傳送後自動以標準全尺寸 PNG 注入 macOS 系統剪貼簿，於 Mac 任意軟體按下 `Cmd + V` 即可貼上。
-  * **本機自動封存**：圖片同步儲存一份至 `~/Downloads/ClipboardShare/`。
-* **文字雙向整合**：手機文字一鍵同步至 Mac `pbcopy`；手機端亦可隨時讀取 Mac 當前剪貼簿內容（`pbpaste`）。
-* **QR Code 區域網路直連**：伺服器啟動時自動偵測出口 IP 並可自動於瀏覽器開啟包含連線 QR Code 之頁面，手機掃碼即入。
-* **雙端自適應介面**：
-  * **桌面端**：左右雙欄結構（`文字 ｜ 圖片`，接收在上、發送在下），提供圖片大圖預覽、Finder 檔案位置捷徑與常駐連線 QR Code。
-  * **手機端**：垂直流結構（接收在上、發送在下），自動隱藏 QR Code 與本機 Finder 操作按鈕，介面簡潔俐落。
-* **區域網路安全性**：所有數據傳輸皆為區域網路（LAN）點對點直連，不經過外部伺服器。
-
----
-
-## 系統需求
-
-* **作業系統**：macOS (系統已內建 `pbcopy`、`osascript`、`sips`)
-* **執行環境**：Python 3.8 或以上版本
-* **網路連線**：手機與 Mac 須連線至同一個 Wi-Fi 子網段
-
----
-
-## 快速開始
-
-### 1. 取得專案
+## 本機開發與測試
 
 ```bash
-git clone https://github.com/BolasLien/clipboard-share.git
-cd clipboard-share
+# 安裝依賴
+pnpm install
+
+# 產生本地 QR vendor module
+pnpm run build:vendor
+
+# 型別檢查與 Worker / 協定自動化測試
+pnpm run typecheck
+pnpm test
+
+# 啟動本機 Wrangler 開發伺服器（http://127.0.0.1:8787）
+pnpm run dev
+
+# 執行 Playwright 雙分頁 WebRTC P2P 端到端實測（需先啟動 dev server）
+pnpm run e2e
 ```
 
-### 2. 啟動伺服器
+## 資安自評
 
-```bash
-# 基本啟動
-python3 server.py
+完整 ADA CASA v2.1.1（55 條）逐條自評與 OWASP 審查報告見 [docs/security/2026-11-26_security-review.md](docs/security/2026-11-26_security-review.md)。
 
-# 啟動並自動在 Mac 瀏覽器開啟頁面
-python3 server.py -o
-```
+## 舊版 Python 本機腳本
 
-終端機將顯示區域網路連線資訊：
-```text
-============================================================
-跨裝置剪貼簿同步服務 (文字 & 圖片) 已啟動
-============================================================
-請確保手機與 Mac 連接同一個 Wi-Fi
-手機瀏覽器請開啟網址：
-   http://192.168.1.56:8000
-Mac 本機可開啟：
-   http://localhost:8000
-圖片儲存目錄：~/Downloads/ClipboardShare
-============================================================
-等待連線中... (按 Ctrl + C 結束服務)
-```
-
-### 3. 操作流程
-
-1. **連線**：手機相機掃描 Mac 螢幕上的 QR Code，或於手機瀏覽器手動輸入該區域網路網址。
-2. **傳送圖片**：
-   * 點選相片選取區、拍照或於輸入區長按貼上截圖。
-   * 點擊「傳送圖片」。
-   * 切換至 Mac 任意應用程式直接按 `Cmd + V` 貼上圖片（或由手機端檢視下載）。
-3. **傳送文字**：於文字框貼上文字後點擊「傳送文字」，雙端自動即時同步。
-
----
-
-## 參數說明
-
-```text
-usage: server.py [-h] [-p PORT] [-o]
-
-Cross-device Clipboard Sync (Android/iOS ⇄ macOS)
-
-options:
-  -h, --help            顯示說明訊息
-  -p PORT, --port PORT  服務監聽通訊埠 (預設: 8000)
-  -o, --open            啟動時自動在 Mac 瀏覽器開啟頁面
-```
-
----
-
-## 系統架構
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Mobile as Mobile Browser
-    participant Server as Python HTTP Server
-    actor Mac as macOS Pasteboard & Storage
-
-    Note over Mobile,Mac: 雙端連接同一 Wi-Fi
-    Mobile->>Server: 1. 存取 http://[Mac-IP]:8000
-    Server-->>Mobile: 2. 回傳響應式 Web 介面
-    alt 傳送文字
-        Mobile->>Server: 3a. POST /api/clipboard
-        Server->>Mac: 4a. pbcopy 寫入剪貼簿
-    else 傳送圖片
-        Mobile->>Server: 3b. POST /api/image
-        Server->>Mac: 4b. 儲存檔案至 ~/Downloads/ClipboardShare
-        Server->>Mac: 4c. sips 格式轉換 + osascript 寫入剪貼簿
-    end
-    Note over Mac: 5. 使用者於 Mac 應用程式按下 Cmd + V 貼上
-```
-
----
-
-## 貢獻指南
-
-歡迎提交 Issue 或 Pull Request，詳細規範請參閱 [CONTRIBUTING.md](CONTRIBUTING.md)。
-
----
+原本的 v1 macOS 本機零依賴 Python 腳本已封存於 [legacy/server.py](legacy/server.py)。
 
 ## 授權條款
 
