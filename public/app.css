@@ -101,7 +101,9 @@ body[data-state="connecting"] .w-idle{display:none}
 .m-ttl{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:9px 10px;margin:10px 0 0;background:var(--bg);border-radius:10px;color:var(--muted)}
 .m-ttl strong{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--ink);font-size:13px}
 .m-ttl strong.is-soon{color:var(--amber)}
-.m-dev{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}
+.m-dev-hd{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin:10px 2px 6px}
+.m-dev-hd strong{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.m-dev{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
 .m-dev li{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:7px 10px;background:var(--bg);border-radius:10px}
 .m-dev em{font-style:normal;font-size:12px;color:var(--sage);font-weight:600;white-space:nowrap}
 .m-act{display:flex;gap:8px;padding-top:8px;border-top:1px solid var(--line)}

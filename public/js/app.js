@@ -18,6 +18,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 const ROOM_TTL_MS = 15 * 60 * 1000;
 const SOON_THRESHOLD_MS = 2 * 60 * 1000;
+const MAX_PEERS_PER_ROOM = 4;
 
 const body = document.body;
 const feed = $("[data-feed]");
@@ -180,6 +181,10 @@ function updatePeerUi(openPeers) {
   const countEl = $("[data-peer-count]");
   if (countEl) {
     countEl.textContent = `${total} 台已連線`;
+  }
+  const capEl = $("[data-peer-cap]");
+  if (capEl) {
+    capEl.textContent = `${total} / ${MAX_PEERS_PER_ROOM} 台`;
   }
 
   $$("[data-me]").forEach((el) => {
