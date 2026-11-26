@@ -79,6 +79,39 @@ describe("Cloudflare Worker HTTP & WebSocket Signaling integration", () => {
     expect(res.status).toBe(403);
   });
 
+  it("returns 429 once a single IP exceeds 60 WebSocket upgrades per minute across random rooms (edge rate limit)", async () => {
+    const attackerIp = "203.0.113.7";
+    const statuses: number[] = [];
+    for (let i = 0; i < 61; i++) {
+      // 每次都用不同 roomId，模擬分散到不同 DO 的建空房攻擊
+      const roomId = i.toString(16).padStart(64, "f");
+      const res = await SELF.fetch(`https://example.com/ws/room/${roomId}`, {
+        headers: {
+          Upgrade: "websocket",
+          Origin: "https://example.com",
+          "CF-Connecting-IP": attackerIp,
+        },
+      });
+      statuses.push(res.status);
+      res.webSocket?.accept();
+      res.webSocket?.close();
+    }
+    expect(statuses.slice(0, 60).every((s) => s === 101)).toBe(true);
+    expect(statuses[60]).toBe(429);
+
+    // 其他 IP 不受影響
+    const other = await SELF.fetch(`https://example.com/ws/room/${"e".repeat(64)}`, {
+      headers: {
+        Upgrade: "websocket",
+        Origin: "https://example.com",
+        "CF-Connecting-IP": "198.51.100.9",
+      },
+    });
+    expect(other.status).toBe(101);
+    other.webSocket?.accept();
+    other.webSocket?.close();
+  });
+
   it("rejects invalid room IDs", async () => {
     const res = await SELF.fetch("https://example.com/ws/room/invalid-room", {
       headers: {

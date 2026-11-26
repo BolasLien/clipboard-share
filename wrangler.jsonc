@@ -29,6 +29,13 @@
       "new_sqlite_classes": ["SignalingRoom"]
     }
   ],
+  "ratelimits": [
+    {
+      "name": "WS_UPGRADE_LIMITER",
+      "namespace_id": "2681",
+      "simple": { "limit": 60, "period": 60 }
+    }
+  ],
   "observability": {
     "enabled": true,
     "traces": {

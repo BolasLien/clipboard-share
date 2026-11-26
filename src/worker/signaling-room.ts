@@ -35,6 +35,8 @@ function generatePeerId(): string {
 export interface SignalingEnv {
   ROOM_DO: DurableObjectNamespace<SignalingRoom>;
   ASSETS: Fetcher;
+  // 邊緣層全域 per-IP WebSocket Upgrade 速率限制（NX-268，見 wrangler.jsonc ratelimits）
+  WS_UPGRADE_LIMITER: RateLimit;
 }
 
 /**

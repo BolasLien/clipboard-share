@@ -74,6 +74,20 @@ export default {
         );
       }
 
+      // 邊緣層全域 per-IP 限流：擋住單一 IP 以大量隨機 roomId 分散到不同 DO 建空房（NX-268 / LOW-01）
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      const { success } = await env.WS_UPGRADE_LIMITER.limit({ key: `ws-upgrade:${clientIp}` });
+      if (!success) {
+        return applySecurityHeaders(
+          Response.json(
+            { error: "rate_limited", message: "Too many connection attempts" },
+            { status: 429, headers: { "Retry-After": "60" } }
+          ),
+          request,
+          { noStore: true }
+        );
+      }
+
       const stub = env.ROOM_DO.getByName(roomId);
       const doResponse = await stub.fetch(request);
 

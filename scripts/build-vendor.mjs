@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, "..");
-const srcPath = resolve(root, "node_modules/qrcode-generator/qrcode.js");
+const srcPath = resolve(root, "node_modules/qrcode-generator/dist/qrcode.js");
 const outPath = resolve(root, "public/vendor/qrcode.js");
 
 const raw = readFileSync(srcPath, "utf8");
