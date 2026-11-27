@@ -48,7 +48,7 @@ pnpm run e2e
 
 ## 資安自評
 
-完整 ADA CASA v2.1.1（55 條）逐條自評與 OWASP 審查報告見 [docs/security/2026-11-26_security-review.md](docs/security/2026-11-26_security-review.md)。
+完整 ADA CASA v2.1.1（55 條）逐條自評與 OWASP 審查報告見 [docs/security/security-review.md](docs/security/security-review.md)。
 
 ## 舊版 Python 本機腳本
 

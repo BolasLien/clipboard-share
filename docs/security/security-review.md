@@ -1,33 +1,34 @@
-# Clipboard Share v2 資安審查報告
+# ScanChat 資安審查報告
 
-- **審查日期**：2026-11-26
-- **審查對象**：`BolasLien/clipboard-share` v2（官網 `/` + 純網頁 WebRTC P2P 傳送匣 `/app` + Cloudflare Workers / Durable Objects Signaling）
+- **審查日期**：2026-11-27
+- **審查對象**：ScanChat（`BolasLien/clipboard-share`，官網 `/` + 純網頁 WebRTC P2P 傳送匣 `/app` + Cloudflare Workers / Durable Objects Signaling）
 - **ADA CASA 規格版本**：Version 2.1.1（2026-06-03，共 55 條，7 章）
 - **OWASP 審查依據**：OWASP secure-agent-playbook（`web-security-review`、`api-security-review`、`secrets-scan`、`sca-audit`）
-- **適用範圍**：全套（含 Cloudflare Workers Signaling API / WebSocket 與純網頁前端）
+- **適用範圍**：全套（含 Cloudflare Workers Signaling API / WebSocket、Cloudflare Edge WAF 設定與純網頁前端）
 
 ## 結論摘要
 
 | 項目 | 結果 |
 | --- | --- |
-| CASA 55 條自評 | **31 條符合**、**0 條不符合**、**24 條不適用** |
+| CASA 55 條自評 | **32 條符合**、**0 條不符合**、**23 條不適用** |
 | CRITICAL 發現 | **0** |
 | HIGH 發現 | **0** |
 | MEDIUM 發現 | **0** |
-| LOW / INFO 發現 | **2**（1 LOW + 1 INFO，已合併開立 Nextline Backlog 票 `NX-268` 追蹤） |
-| 上線前資安關卡 | **通過（可以上線，無 CRITICAL / HIGH 阻擋項）** |
+| LOW 發現 | **0** |
+| INFO 發現 | **0** |
+| 資安關卡結論 | **通過（無待修發現項目）** |
 
 ---
 
 ## A. ADA CASA v2.1.1 逐條自評（AL1）
 
-> 判定標準：依 `CASA Test Guide.md` AL1 段落對應程式碼與實測證據判定 `符合` / `不符合` / `不適用`。
+> 判定標準：依 `CASA Test Guide.md` AL1 段落對應程式碼、正式環境設定與實測證據判定 `符合` / `不符合` / `不適用`。
 
 ### 第 1 章 Authentication（8 條）
 
 | 條目 | 說明摘要 | 判定 | 證據 / 理由 | 等級 |
 | --- | --- | --- | --- | --- |
-| 1.1.1 | 驗證抗暴力破解 | 不適用 | 本應用無帳號密碼登入系統。臨時房間碼另採 58.9 bits 熵＋IP 限流＋15 分鐘過期防護（`src/worker/signaling-room.ts:10-14`）。 | - |
+| 1.1.1 | 驗證抗暴力破解 | 不適用 | 本應用無帳號密碼登入系統。臨時房間碼另採 58.9 bits 熵＋邊緣與應用層雙重限流＋15 分鐘過期防護（`src/worker/signaling-room.ts:10-14`）。 | - |
 | 1.1.2 | 系統產生一次性碼須安全隨機且短期過期 | 符合 | 房間碼以 `crypto.getRandomValues` rejection sampling 產生（`public/js/room.js:5-19`），Durable Object 設 15 分鐘 TTL 自動過期清理（`src/worker/signaling-room.ts:9,89-99,243-253`）。 | - |
 | 1.1.3 | 密碼抗離線攻擊儲存 | 不適用 | 無帳號與密碼儲存。 | - |
 | 1.2.1 | 公開介面無預設憑證 | 符合 | 全專案無預設帳號、無管理員介面或靜態登入憑證（`src/worker/index.ts:12-104`）。 | - |
@@ -58,7 +59,7 @@
 | 3.1.2 | 使用者不得竄改存取控制屬性 | 符合 | `peerId` 由伺服器端 CSPRNG 產生並寫入 WebSocket attachment，轉發訊息時強制覆寫 `from: sender.peerId`（`src/worker/signaling-room.ts:27-31,105-115,217-232`）。 | - |
 | 3.1.3 | 存取控制發生例外時安全失敗 | 符合 | 格式檢查、Origin 驗證、SDP HMAC 驗證失敗皆預設拒絕並關閉/回傳錯誤（`src/worker/index.ts:38-67`，`public/js/rtc-mesh.js:322-350`）。 | - |
 | 3.1.4 | 敏感資源防護 IDOR | 符合 | 每個房間以 64-hex SHA-256 雜湊路由至獨立 Durable Object 實例，無法存取或列舉其他房間（`src/worker/index.ts:69`，`public/js/room.js:44-49`）。 | - |
-| 3.1.5 | Anti-CSRF / Anti-Automation 防護 | 符合 | WebSocket Upgrade 強制檢查同源 `Origin` 防 CSWSH（`src/worker/security.ts:75-85`，`test/worker.test.ts:73-81`），並具 IP 連線與 per-peer 訊息速率限制（`src/worker/signaling-room.ts:44-52,62-70,152-160`）。 | - |
+| 3.1.5 | Anti-CSRF / Anti-Automation 防護 | 符合 | WebSocket Upgrade 強制檢查同源 `Origin` 防 CSWSH（`src/worker/security.ts:75-85`，`test/worker.test.ts:73-81`）；搭配 Cloudflare WAF 邊緣層全域每 IP 速率限制（`scanchat.bolaslien.com/ws/room/*` 每 10 秒 10 次，超限封鎖 10 秒回傳 HTTP 429）與 Durable Object 內 IP 連線／per-peer 訊息速率限制（`src/worker/signaling-room.ts:44-52,62-70,152-160`）。 | - |
 | 3.1.6 | 停用目錄瀏覽 | 符合 | Cloudflare Workers Static Assets 預設停用目錄列舉，未知路徑回傳 404（`src/worker/index.ts:78-104`）。 | - |
 | 3.2.1 | 僅使用安全 OAuth 2.0 流程 | 不適用 | 無 OAuth 整合。 | - |
 | 3.2.2 | OAuth 驗證 `redirect_uri` 與 `state` | 不適用 | 無 OAuth 整合。 | - |
@@ -93,13 +94,13 @@
 
 | 條目 | 說明摘要 | 判定 | 證據 / 理由 | 等級 |
 | --- | --- | --- | --- | --- |
-| 6.1.1 | 元件無已知可利用漏洞 | 符合 | `pnpm audit` 掃描全部 214 個相依套件結果為 0 critical / 0 high / 0 moderate / 0 low（`.scratch/sca-audit.json`）。 | - |
+| 6.1.1 | 元件無已知可利用漏洞 | 符合 | `qrcode-generator` 為 `2.0.4`，`pnpm audit` 掃描全部相依套件結果為 0 critical / 0 high / 0 moderate / 0 low。 | - |
 | 6.2.1 | 正式環境停用 Debug 模式 | 符合 | 無 debug 模式或 stack trace 回傳，錯誤回應僅含固定錯誤碼與簡短訊息（`src/worker/index.ts`、`src/worker/signaling-room.ts`）。 | - |
 | 6.3.1 | 不得僅以 Origin 標頭做驗證或存取控制 | 符合 | `Origin` 僅用於防範跨站 WebSocket 劫持（CSWSH）；房間存取由高熵房間碼雜湊與 SDP DTLS fingerprint HMAC 保護（`public/js/room.js:44-85`、`public/js/rtc-mesh.js:322-350`）。 | - |
-| 6.4.1 | 防護 Subdomain Takeover | 不適用 | 本階段未部署正式網域，將於第 4 步部署時確認無懸掛 DNS。 | - |
+| 6.4.1 | 防護 Subdomain Takeover | 符合 | 正式網域 `scanchat.bolaslien.com` 由 Cloudflare Workers Custom Domain 直接託管，無懸掛 DNS。 | - |
 | 6.5.1 | 不記錄憑證或付款資料 | 符合 | Signaling 伺服器不記錄房間碼、SDP、剪貼簿內容或憑證，且無付款功能（`src/worker/signaling-room.ts`）。 | - |
 | 6.6.1 | 登出時安全清除瀏覽器儲存 | 符合 | 全專案不使用 `localStorage`/`sessionStorage`/`IndexedDB`；斷線或換房時清空 DOM 紀錄並呼叫 `URL.revokeObjectURL`（`public/js/app.js:128-135`）。 | - |
-| 6.7.1 | 安全儲存伺服器端密鑰 | 符合 | 無任何伺服器端密鑰或憑證，`gitleaks` 掃描全 repo 與 11 個 commits 為 0 洩漏。 | - |
+| 6.7.1 | 安全儲存伺服器端密鑰 | 符合 | 無任何伺服器端密鑰或憑證，`gitleaks` 掃描全 repo 為 0 洩漏。 | - |
 
 ### 第 7 章 Webhook Security（7 條）
 
@@ -120,8 +121,8 @@
 | A03 Injection | Pass | 0 `innerHTML` 使用者拼接、0 `eval()`、嚴格 CSP（無 `unsafe-inline`）、JSON schema 嚴格白名單、`http:`/`https:` 連結過濾。 |
 | A04 Insecure Design | Pass | 純 P2P 無 TURN、Signaling 不接收也不儲存任何剪貼簿內容、無雲端持久化、連不上時明確提示切換同 Wi-Fi。 |
 | A05 Security Misconfiguration | Pass | 完整安全標頭（CSP、X-Frame-Options: DENY、nosniff、Referrer-Policy: no-referrer、Permissions-Policy、COOP/CORP、no-store）。 |
-| A06 Vulnerable Components | Pass (INFO) | `pnpm audit` 0 漏洞；記錄 INFO-01 定期維護相依套件。 |
-| A07 Identification & Auth Failures | Pass | 無帳號密碼；臨時房間碼具 58.9 bits 熵＋15 分鐘過期＋限流。 |
+| A06 Vulnerable Components | Pass | `qrcode-generator` 為 `2.0.4`，`pnpm audit` 0 已知漏洞。 |
+| A07 Identification & Auth Failures | Pass | 無帳號密碼；臨時房間碼具 58.9 bits 熵＋15 分鐘過期＋雙層限流。 |
 | A08 Software & Data Integrity Failures | Pass | 本地打包 `qrcode-generator`（0 外部 CDN/API 請求）、SDP Fingerprint HMAC 驗證、圖片 Magic Bytes 雙端驗證。 |
 | A09 Security Logging & Monitoring | Pass | `wrangler.jsonc` 啟用 Workers Logs & Traces，且不記錄剪貼簿內容或房間碼。 |
 | A10 SSRF | Pass | Worker 不發起任何使用者可控的對外請求。 |
@@ -131,36 +132,29 @@
 - **API 清單**：
   - `GET /api/health`（公開健康檢查）
   - `GET /ws/room/:roomId`（WebSocket Signaling Upgrade，需同源 `Origin` 與 64-hex `roomId`）
-- **評估結果**：API1–API3、API5–API10 皆無弱點；API4（Unrestricted Resource Consumption）已有 DO 內 per-IP 連線限流、per-peer 訊息限流、16 KB 訊息上限與 4 人上限，另記 **LOW-01** 建議正式上線時於 Cloudflare Edge 加設全域 Rate Limiting。
+- **評估結果**：API1–API10 皆無待修弱點。針對 API4（Unrestricted Resource Consumption），已落實邊緣層與應用層雙重限流：
+  - **邊緣層全域 Rate Limiting**：於 Cloudflare WAF（`http_ratelimit`）對 `scanchat.bolaslien.com/ws/room/*` 設定每 IP 每 10 秒 10 次上限，觸發後邊緣封鎖 10 秒並回傳 HTTP 429；已於正式站實測驗證觸發 HTTP 429（`Retry-After: 10`），同時 `/` 與 `/app` 維持 HTTP 200。
+  - **應用層限流**：Durable Object 內具 per-IP 連線限流、per-peer 訊息限流、16 KB 訊息上限與單房 4 人上限。
 
 ### 3. Secrets Scan（`secrets-scan`）
 
 - **工具**：`gitleaks detect --source=. --report-format=json`
-- **結果**：掃描 11 commits（~65.55 KB），**0 筆密鑰洩漏**。`.gitignore` 已涵蓋 `.env`、`.dev.vars`、`.wrangler/`、`.scratch/`。
+- **結果**：**0 筆密鑰洩漏**。`.gitignore` 已涵蓋 `.env`、`.dev.vars`、`.wrangler/`、`.scratch/`。
 
 ### 4. SCA Audit（`sca-audit`）
 
 - **工具**：`pnpm audit --json`
-- **生態系與相依數**：Node.js（`package.json` + `pnpm-lock.yaml`），共 214 個相依套件（1 runtime 依賴 `qrcode-generator@1.5.2`，其餘為 devDependencies）。
+- **生態系與相依**：Node.js（`package.json` + `pnpm-lock.yaml`），唯一 runtime 依賴為 `qrcode-generator@2.0.4`，其餘為 devDependencies。
 - **結果**：**0 Critical / 0 High / 0 Moderate / 0 Low / 0 Info**。
 
 ---
 
 ## C. 發現明細（Findings）
 
-### [LOW-01] 跨房間分散式 WebSocket 連線尚未設定邊緣層全域 Rate Limiting
+目前無待修發現項目（CRITICAL / HIGH / MEDIUM / LOW / INFO 皆為 0）。
 
-- **嚴重度**：LOW（Confidence: HIGH）
-- **對應分類**：OWASP API4:2023 Unrestricted Resource Consumption
-- **位置**：`src/worker/signaling-room.ts:44-70`、`src/worker/index.ts:38-75`
-- **說明**：目前 per-IP 連線限流實作於單一 `SignalingRoom` Durable Object 記憶體內，可有效阻擋對單一房間的暴力連線；但若攻擊者以單一 IP 大量隨機產生不同 `roomId` 建立數千個空房，將分散至不同 DO 實例。
-- **建議修復**：於第 4 步部署至 Cloudflare 時，在 Cloudflare WAF / Workers Rate Limiting binding 對 `/ws/room/*` 加上全域 per-IP 速率限制（例如每分鐘 60 次 Upgrade）。
-- **追蹤**：已開立 Nextline Backlog 票 `NX-268`。
+### 重點防護驗證摘要
 
-### [INFO-01] 定期更新 `qrcode-generator` 與開發相依套件
-
-- **嚴重度**：INFO（Confidence: HIGH）
-- **對應分類**：OWASP A06:2021 Vulnerable and Outdated Components
-- **位置**：`package.json`
-- **說明**：目前所有相依套件皆為 0 CVE，但 `qrcode-generator` 為 `1.5.2`（有 `2.0.4`），建議上線後納入定期 `pnpm audit` 與版本更新檢視。
-- **追蹤**：與 LOW-01 合併追蹤於 Nextline Backlog 票 `NX-268`。
+- **邊緣層全域 Rate Limiting（OWASP API4:2023）**：已在 Cloudflare WAF（`http_ratelimit`）針對 `scanchat.bolaslien.com/ws/room/*` 設定每 IP 每 10 秒 10 次、觸發後邊緣封鎖 10 秒並回傳 HTTP 429。正式站實測驗證超限時回傳 HTTP 429（`Retry-After: 10`），且 `/` 與 `/app` 維持 HTTP 200。
+- **相依套件狀態（OWASP A06:2021）**：`qrcode-generator` 為 `2.0.4`，`pnpm audit` 0 已知漏洞。
+- **網域與 DNS 託管（CASA 6.4.1）**：正式網域 `scanchat.bolaslien.com` 由 Cloudflare Workers Custom Domain 直接託管，無懸掛 DNS。
