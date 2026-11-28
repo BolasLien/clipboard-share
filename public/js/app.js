@@ -4,6 +4,7 @@ import {
   isSafeHttpUrl,
   validateImageBuffer,
 } from "./protocol.js";
+import { createCopiedImageMemory } from "./copied-image.js";
 import { createQrSvgElement } from "./qr.js";
 import {
   formatRoomCode,
@@ -275,7 +276,9 @@ function appendFeedItem(item) {
       createIconSvg(ICONS.copy),
       Object.assign(document.createElement("span"), { textContent: "複製圖片" })
     );
-    copyImgBtn.addEventListener("click", () => copyImageToClipboard(item.blob, copyImgBtn));
+    copyImgBtn.addEventListener("click", () =>
+      copyImageToClipboard(item.blob, item.name, copyImgBtn)
+    );
 
     const saveLink = document.createElement("a");
     saveLink.className = "act";
@@ -408,7 +411,10 @@ async function copyTextToClipboard(text, btn) {
   say("已複製到剪貼簿");
 }
 
-async function copyImageToClipboard(blob, btn) {
+// 最後一次「複製圖片」的原檔：剪貼簿只收 PNG，同視窗貼回來時改送原檔，避免 JPG 膨脹成大 PNG
+const copiedImage = createCopiedImageMemory();
+
+async function copyImageToClipboard(blob, name, btn) {
   try {
     if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
       throw new Error("unsupported");
@@ -418,6 +424,7 @@ async function copyImageToClipboard(blob, btn) {
       pngBlob = await convertBlobToPng(blob);
     }
     await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+    copiedImage.remember(blob, name);
     flashButtonDone(btn, "已複製");
     say("圖片已複製到剪貼簿");
   } catch {
@@ -764,7 +771,7 @@ if (composer && textarea && fileInput) {
     const imgFile = files.find((f) => /^image\//.test(f.type));
     if (imgFile) {
       e.preventDefault();
-      handleSendFile(imgFile);
+      copiedImage.resolve(imgFile).then(handleSendFile);
       return;
     }
     if (e.target !== textarea && !e.target.closest?.("input,textarea")) {
