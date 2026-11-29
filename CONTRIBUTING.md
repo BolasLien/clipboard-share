@@ -1,4 +1,4 @@
-# Contributing to Clipboard Share
+# Contributing to ScanChat
 
 感謝您對本專案的關注！我們歡迎各種類型的貢獻，無論是回報問題、改善文件或是提交功能改進。
 

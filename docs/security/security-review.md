@@ -1,7 +1,7 @@
 # ScanChat 資安審查報告
 
 - **審查日期**：2026-11-27
-- **審查對象**：ScanChat（`BolasLien/clipboard-share`，官網 `/` + 純網頁 WebRTC P2P 傳送匣 `/app` + Cloudflare Workers / Durable Objects Signaling）
+- **審查對象**：ScanChat（`BolasLien/scanchat`，官網 `/` + 純網頁 WebRTC P2P 傳送匣 `/app` + Cloudflare Workers / Durable Objects Signaling）
 - **ADA CASA 規格版本**：Version 2.1.1（2026-06-03，共 55 條，7 章）
 - **OWASP 審查依據**：OWASP secure-agent-playbook（`web-security-review`、`api-security-review`、`secrets-scan`、`sca-audit`）
 - **適用範圍**：全套（含 Cloudflare Workers Signaling API / WebSocket、Cloudflare Edge WAF 設定與純網頁前端）

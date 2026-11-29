@@ -65,7 +65,7 @@ describe("room code & cryptographic helpers", () => {
 
 describe("protocol validation & chunking", () => {
   it("allows only http/https links and blocks javascript/data URIs", () => {
-    expect(isSafeHttpUrl("https://github.com/BolasLien/clipboard-share")).toBe(true);
+    expect(isSafeHttpUrl("https://github.com/BolasLien/scanchat")).toBe(true);
     expect(isSafeHttpUrl("http://localhost:8787/app")).toBe(true);
     expect(isSafeHttpUrl("javascript:alert(1)")).toBe(false);
     expect(isSafeHttpUrl("data:text/html,<script>alert(1)</script>")).toBe(false);

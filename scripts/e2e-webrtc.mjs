@@ -165,7 +165,7 @@ async function main() {
     report.checks.desktopToPhoneText = true;
 
     // 手機 -> 電腦 連結傳輸
-    const linkFromPhone = "https://github.com/BolasLien/clipboard-share";
+    const linkFromPhone = "https://github.com/BolasLien/scanchat";
     await phonePage.fill("[data-composer] textarea", linkFromPhone);
     await phonePage.click("[data-composer] .send");
     await desktopPage.waitForSelector(".it--you a.it-link", { timeout: 10000 });
